@@ -1,0 +1,4 @@
+-r requirements.txt
+google-genai==1.52.0
+silero-vad==6.2.0
+piper-tts==1.4.1

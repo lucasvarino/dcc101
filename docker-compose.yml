@@ -1,0 +1,39 @@
+x-backend: &backend
+  image: audiocena-backend:local
+  build:
+    context: ./backend
+    args:
+      REQUIREMENTS: ${BACKEND_REQUIREMENTS:-requirements-ai.txt}
+  env_file:
+    - ${APP_ENV_FILE:-.env}
+  environment:
+    STORAGE_DIR: /data
+    PIPER_VOICE: ${PIPER_VOICE:-/data/voices/pt_BR-faber-medium.onnx}
+  volumes:
+    - ./storage:/data
+
+services:
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.jobs"]
+    depends_on:
+      api:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    environment:
+      NUXT_PUBLIC_API_BASE: ${PUBLIC_API_BASE:-http://127.0.0.1:8000}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
