@@ -38,6 +38,8 @@ docker compose run --rm --no-deps worker python -m piper.download_voices --data-
 docker compose up --build -d
 ```
 
+O `backend/Dockerfile` fixa `torch==2.8.0` e `torchaudio==2.8.0`. O PyTorch 2.16, lançado em 16/12/2026, removeu `torch.jit.load`, usado pelo Silero VAD, e a etapa "Detectar fala" falhava com `module 'torch.jit' has no attribute 'load'`. Se esse erro aparecer em um build antigo, reconstrua com `docker compose build --no-cache api` e use "Reexecutar etapa" no projeto.
+
 O Piper carrega `/data/voices/pt_BR-faber-medium.onnx` e o arquivo `.onnx.json` correspondente. Para selecionar outra voz pt-BR, baixe os dois arquivos para `storage/voices` e configure `PIPER_VOICE` com o caminho no contêiner. O Silero usa o áudio local e os pesos distribuídos com o pacote. O modo real envia os segmentos silenciosos e o contexto textual ao Gemini. A chave fica no ambiente da API e do worker. Para avaliar o modo real depois do modo demonstração, crie um projeto novo.
 
 `docker compose logs -f worker` mostra o processamento. `docker compose down` para os contêineres e conserva os dados em `storage`.
@@ -71,7 +73,7 @@ PROVIDER_MODE=demo STORAGE_DIR=storage PYTHONPATH=backend .venv/bin/python -m ap
 npm --prefix frontend run dev -- --host 127.0.0.1
 ```
 
-Para usar a IA na execução direta, instale `backend/requirements-ai.txt`, configure a chave localmente e passe `PIPER_VOICE=storage/voices/pt_BR-faber-medium.onnx` ao worker. Mantenha as mesmas configurações da API e do worker durante o processamento. Use um worker por diretório de armazenamento. Caso altere o endereço externo do frontend ou da API, ajuste `CORS_ORIGINS` e `NUXT_PUBLIC_API_BASE`. Em Compose, configure `API_PORT` e `FRONTEND_PORT` se as portas padrão estiverem ocupadas. Atualize `PUBLIC_API_BASE` com o novo endereço da API e `CORS_ORIGINS` com a origem da interface.
+Para usar a IA na execução direta, instale antes `pip install torch==2.8.0 torchaudio==2.8.0` (versões compatíveis com o Silero VAD), depois `backend/requirements-ai.txt`, configure a chave localmente e passe `PIPER_VOICE=storage/voices/pt_BR-faber-medium.onnx` ao worker. Mantenha as mesmas configurações da API e do worker durante o processamento. Use um worker por diretório de armazenamento. Caso altere o endereço externo do frontend ou da API, ajuste `CORS_ORIGINS` e `NUXT_PUBLIC_API_BASE`. Em Compose, configure `API_PORT` e `FRONTEND_PORT` se as portas padrão estiverem ocupadas. Atualize `PUBLIC_API_BASE` com o novo endereço da API e `CORS_ORIGINS` com a origem da interface.
 
 ## Roteiro de demonstração
 
